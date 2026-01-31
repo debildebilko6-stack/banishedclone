@@ -1,0 +1,1 @@
+﻿src/entities/Resource.ts(37,25): error TS6133: 'season' is declared but its value is never read.

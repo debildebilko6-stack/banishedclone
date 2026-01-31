@@ -256,3 +256,43 @@ export class StorageBarn extends Building {
         return base;
     }
 }
+
+export class WoodcutterHut extends Building {
+    constructor(scene: THREE.Scene, position: THREE.Vector3, isUnderConstruction: boolean = false) {
+        super(scene, position, isUnderConstruction);
+        if (isUnderConstruction) {
+            this.requiredResources = {
+                [ResourceType.WOOD]: 10,
+                [ResourceType.STONE]: 5
+            };
+        }
+    }
+
+    protected createModel(): THREE.Object3D {
+        const group = new THREE.Group();
+
+        // Hut base (log cabin style)
+        const baseGeo = new THREE.BoxGeometry(2.5, 1.2, 2.5);
+        const baseMat = new THREE.MeshStandardMaterial({ color: 0x6b4423 });
+        const base = new THREE.Mesh(baseGeo, baseMat);
+        base.position.y = 0.6;
+        group.add(base);
+
+        // Roof
+        const roofGeo = new THREE.ConeGeometry(2, 0.8, 4);
+        const roofMat = new THREE.MeshStandardMaterial({ color: 0x4a321f });
+        const roof = new THREE.Mesh(roofGeo, roofMat);
+        roof.position.y = 1.6;
+        roof.rotation.y = Math.PI / 4;
+        group.add(roof);
+
+        // Chopping block
+        const blockGeo = new THREE.CylinderGeometry(0.3, 0.3, 0.4, 8);
+        const blockMat = new THREE.MeshStandardMaterial({ color: 0x8b5a2b });
+        const block = new THREE.Mesh(blockGeo, blockMat);
+        block.position.set(1.2, 0.2, 1.2);
+        group.add(block);
+
+        return group;
+    }
+}

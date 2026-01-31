@@ -10,17 +10,20 @@ export enum VillagerState {
     MOVING_TO_DEPOSIT = 'Moving to Deposit',
     MOVING_TO_STOCKPILE_FOR_RESOURCES = 'Fetching Resources',
     MOVING_TO_CONSTRUCTION = 'Moving to Construction',
-    MOVING_TO_HUNT = 'Moving to Hunt'
+    MOVING_TO_HUNT = 'Moving to Hunt',
+    MOVING_TO_PRODUCER = 'Moving to Producer',
+    PRODUCING = 'Producing'
 }
 
 export enum JobType {
     IDLE = 'Idle',
-    WOODCUTTER = 'Woodcutter',
+    FORESTER = 'Forester',
     MINER = 'Miner',
     FORAGER = 'Forager',
     FARMER = 'Farmer',
     BUILDER = 'Builder',
-    HUNTER = 'Hunter'
+    HUNTER = 'Hunter',
+    WOODCUTTER = 'Woodcutter'
 }
 
 export class Villager {
@@ -34,6 +37,7 @@ export class Villager {
     public targetStockpile: Stockpile | null = null;
     public targetBuilding: Building | null = null;
     public targetAnimal: Animal | null = null;
+    public targetHut: Building | null = null;
 
     private model: THREE.Mesh;
     private speed: number = 8; // Slightly slower than player
@@ -124,8 +128,19 @@ export class Villager {
                             // AI will re-evaluate state in IDLE
                             this.state = VillagerState.IDLE;
                         }
+                        this.state = VillagerState.IDLE;
+                    } else if (this.targetHut && this.job === JobType.WOODCUTTER) {
+                        // Firewood production
+                        const woodInInv = this.inventory[ResourceType.WOOD] || 0;
+                        if (woodInInv > 0) {
+                            // Drop logs at hut (or just transform them)
+                            this.inventory[ResourceType.WOOD] = 0;
+                            this.inventory[ResourceType.FIREWOOD] = (this.inventory[ResourceType.FIREWOOD] || 0) + (woodInInv * 4);
+                            this.state = VillagerState.MOVING_TO_DEPOSIT;
+                        } else {
+                            this.state = VillagerState.IDLE;
+                        }
                     } else {
-                        // No valid target, go idle
                         this.state = VillagerState.IDLE;
                     }
                     this.workTimer = 0; // Reset work timer
@@ -212,6 +227,17 @@ export class Villager {
             case VillagerState.MOVING_TO_HUNT:
                 if (this.targetAnimal && !this.targetAnimal.isDead) {
                     if (this.moveTo(this.targetAnimal.mesh.position, deltaTime, 2)) {
+                        this.state = VillagerState.WORKING;
+                        this.workTimer = 0;
+                    }
+                } else {
+                    this.state = VillagerState.IDLE;
+                }
+                break;
+
+            case VillagerState.MOVING_TO_PRODUCER:
+                if (this.targetHut) {
+                    if (this.moveTo(this.targetHut.mesh.position, deltaTime, 3)) {
                         this.state = VillagerState.WORKING;
                         this.workTimer = 0;
                     }

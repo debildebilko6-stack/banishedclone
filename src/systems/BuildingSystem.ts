@@ -3,7 +3,8 @@ import * as THREE from 'three';
 export enum BuildingType {
     WOODEN_HOUSE = 'Wooden House',
     STORAGE_BARN = 'Storage Barn',
-    STOCKPILE = 'Stockpile'
+    STOCKPILE = 'Stockpile',
+    WOODCUTTER_HUT = 'Woodcutter Hut'
 }
 
 export class BuildingSystem {
@@ -55,6 +56,9 @@ export class BuildingSystem {
                 break;
             case BuildingType.WOODEN_HOUSE:
                 geometry = new THREE.BoxGeometry(2, 1.5, 2);
+                break;
+            case BuildingType.WOODCUTTER_HUT:
+                geometry = new THREE.BoxGeometry(2.5, 1.2, 2.5);
                 break;
             default:
                 geometry = new THREE.BoxGeometry(2, 2, 2);

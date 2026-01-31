@@ -89,7 +89,7 @@ export class HUD {
     }
 
     private initJobButtons(jobSystem: JobSystem): void {
-        const jobs = [JobType.WOODCUTTER, JobType.MINER, JobType.FORAGER, JobType.FARMER, JobType.BUILDER, JobType.HUNTER];
+        const jobs = [JobType.FORESTER, JobType.MINER, JobType.FORAGER, JobType.FARMER, JobType.BUILDER, JobType.HUNTER, JobType.WOODCUTTER];
 
         this.jobPanel.innerHTML = '<div style="font-weight:bold; margin-bottom:5px;">Village Management</div>';
 
@@ -136,7 +136,8 @@ export class HUD {
         const buildings = [
             { type: 'Stockpile', icon: '🛖', cost: { [ResourceType.WOOD]: 10 } },
             { type: 'Wooden House', icon: '🏠', cost: { [ResourceType.WOOD]: 15, [ResourceType.STONE]: 5 } },
-            { type: 'Storage Barn', icon: '📦', cost: { [ResourceType.WOOD]: 30, [ResourceType.STONE]: 10 } }
+            { type: 'Storage Barn', icon: '📦', cost: { [ResourceType.WOOD]: 30, [ResourceType.STONE]: 10 } },
+            { type: 'Woodcutter Hut', icon: '🪓', cost: { [ResourceType.WOOD]: 10, [ResourceType.STONE]: 5 } }
         ];
 
         this.buildMenu.innerHTML = '<div style="font-weight:bold; color:white; margin-bottom:10px; text-align:center;">Build Menu (B)</div><div style="display:flex; gap:10px;"></div>';
@@ -244,6 +245,7 @@ export class HUD {
                 <span>🌑 Coal:</span> <span>${total[ResourceType.COAL]}</span>
                 <span>🥩 Meat:</span> <span>${total[ResourceType.VENISON]}</span>
                 <span>🧤 Leather:</span> <span>${total[ResourceType.LEATHER]}</span>
+                <span>🔥 Firewood:</span> <span>${total[ResourceType.FIREWOOD]}</span>
             </div>
         `;
 

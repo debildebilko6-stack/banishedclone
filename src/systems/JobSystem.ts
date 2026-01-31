@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { Villager, JobType, VillagerState } from '../entities/Villager';
 import { Resource, ResourceType } from '../entities/Resource';
-import { Stockpile, Building } from '../entities/Building';
+import { Stockpile, Building, WoodcutterHut } from '../entities/Building';
 import { Animal } from '../entities/Animal';
 
 export class JobSystem {
@@ -35,12 +35,13 @@ export class JobSystem {
     public getJobCounts(): Record<JobType, number> {
         const counts: Record<JobType, number> = {
             [JobType.IDLE]: 0,
-            [JobType.WOODCUTTER]: 0,
+            [JobType.FORESTER]: 0,
             [JobType.MINER]: 0,
             [JobType.FORAGER]: 0,
             [JobType.FARMER]: 0,
             [JobType.BUILDER]: 0,
-            [JobType.HUNTER]: 0
+            [JobType.HUNTER]: 0,
+            [JobType.WOODCUTTER]: 0
         };
         for (const v of this.villagers) {
             counts[v.job]++;
@@ -73,8 +74,12 @@ export class JobSystem {
         let targetType: ResourceType | null = null;
 
         switch (villager.job) {
-            case JobType.WOODCUTTER: targetType = ResourceType.WOOD; break;
-            case JobType.MINER: targetType = ResourceType.STONE; break;
+            case JobType.FORESTER:
+                targetType = ResourceType.WOOD;
+                break;
+            case JobType.MINER:
+                targetType = ResourceType.STONE;
+                break;
             case JobType.FORAGER: targetType = ResourceType.BERRY; break;
             case JobType.FARMER: targetType = ResourceType.CROP; break;
             case JobType.BUILDER:
@@ -82,6 +87,9 @@ export class JobSystem {
                 return;
             case JobType.HUNTER:
                 this.assignHunterTask(villager);
+                return;
+            case JobType.WOODCUTTER:
+                this.assignWoodcutterTask(villager);
                 return;
         }
 
@@ -138,6 +146,37 @@ export class JobSystem {
                 villager.state = VillagerState.MOVING_TO_CONSTRUCTION;
             }
         }
+    }
+
+    private assignWoodcutterTask(villager: Villager): void {
+        // 1. If holding firewood, deposit it
+        if ((villager.inventory[ResourceType.FIREWOOD] || 0) > 0) {
+            villager.targetStockpile = this.findNearestStockpile(villager.mesh.position);
+            villager.state = VillagerState.MOVING_TO_DEPOSIT;
+            return;
+        }
+
+        // 2. If holding wood, go to hut
+        if ((villager.inventory[ResourceType.WOOD] || 0) > 0) {
+            const hut = this.buildings.find(b => b instanceof WoodcutterHut && !b.isUnderConstruction);
+            if (hut) {
+                villager.targetHut = hut;
+                villager.state = VillagerState.MOVING_TO_PRODUCER;
+                return;
+            }
+        }
+
+        // 3. Otherwise, fetch wood from stockpile
+        const stockpileWithWood = this.stockpiles.find(s => (s.storage[ResourceType.WOOD] || 0) > 0);
+        if (stockpileWithWood) {
+            villager.targetStockpile = stockpileWithWood;
+            villager.state = VillagerState.MOVING_TO_STOCKPILE_FOR_RESOURCES;
+            // Note: Villager logic already handles picking up resources for construction, 
+            // we might need to tweak it for production if needed, or assume they grab WOOD by default if state is FETCHING
+            return;
+        }
+
+        villager.state = VillagerState.IDLE;
     }
 
     private assignHunterTask(villager: Villager): void {

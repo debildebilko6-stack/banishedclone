@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { Player } from '../entities/Player';
 import { Inputs } from '../utils/Inputs';
 import { Resource, Tree, Rock, BerryBush, CropPlot, IronRock, CoalRock } from '../entities/Resource';
-import { Stockpile, Building, WoodenHouse, StorageBarn } from '../entities/Building';
+import { Stockpile, Building, WoodenHouse, StorageBarn, WoodcutterHut } from '../entities/Building';
 import { WoWCameraController } from '../systems/WoWCameraController';
 import { TimeSystem, Season } from '../systems/TimeSystem';
 import { WeatherSystem, WeatherType } from '../systems/WeatherSystem';
@@ -297,7 +297,7 @@ export class GameScene {
 
     private spawnVillagers(): void {
         const v1 = new Villager(this.scene, new THREE.Vector3(10, 0, 10));
-        v1.job = JobType.WOODCUTTER; // Assign job immediately for testing
+        v1.job = JobType.FORESTER; // Assign job immediately for testing
         this.villagers.push(v1);
         this.jobSystem.registerVillager(v1);
 
@@ -327,6 +327,8 @@ export class GameScene {
             building = new WoodenHouse(this.scene, detail.position, true);
         } else if (detail.type === BuildingType.STORAGE_BARN) {
             building = new StorageBarn(this.scene, detail.position, true);
+        } else if (detail.type === BuildingType.WOODCUTTER_HUT) {
+            building = new WoodcutterHut(this.scene, detail.position, true);
         }
 
         if (building) {
