@@ -1,0 +1,4 @@
+﻿src/entities/Resource.ts(37,25): error TS6133: 'season' is declared but its value is never read.
+src/systems/ThirdPersonCamera.ts(61,19): error TS6133: 'deltaTime' is declared but its value is never read.
+src/systems/ThirdPersonCamera.ts(80,13): error TS6133: 'calculateIdealOffset' is declared but its value is never read.
+src/systems/ThirdPersonCamera.ts(84,13): error TS6133: 'calculateIdealLookAt' is declared but its value is never read.
