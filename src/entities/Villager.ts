@@ -183,31 +183,40 @@ export class Villager {
                 break;
 
             case VillagerState.MOVING_TO_STOCKPILE_FOR_RESOURCES:
-                if (this.targetStockpile && this.targetBuilding) {
+                if (this.targetStockpile) {
                     if (this.moveTo(this.targetStockpile.mesh.position, deltaTime, 2)) {
-                        // "Pick up" resources from stockpile
-                        // Find what the building needs
                         let pickedUp = false;
-                        for (const [type, req] of Object.entries(this.targetBuilding.requiredResources)) {
-                            const resType = type as ResourceType;
-                            const current = this.targetBuilding.currentResources[resType] || 0;
-                            if (current < (req || 0)) {
-                                // Check if stockpile has it
-                                const inStock = this.targetStockpile.storage[resType] || 0;
-                                if (inStock > 0) {
-                                    const amount = Math.min(inStock, 5); // Pick up up to 5
-                                    this.targetStockpile.storage[resType]! -= amount;
-                                    this.inventory[resType] = (this.inventory[resType] || 0) + amount;
-                                    pickedUp = true;
-                                    break;
+
+                        if (this.targetBuilding && this.targetBuilding.isUnderConstruction) {
+                            // Construction site delivery
+                            for (const [type, req] of Object.entries(this.targetBuilding.requiredResources)) {
+                                const resType = type as ResourceType;
+                                const current = this.targetBuilding.currentResources[resType] || 0;
+                                if (current < (req || 0)) {
+                                    const inStock = this.targetStockpile.storage[resType] || 0;
+                                    if (inStock > 0) {
+                                        const amount = Math.min(inStock, 5);
+                                        this.targetStockpile.storage[resType]! -= amount;
+                                        this.inventory[resType] = (this.inventory[resType] || 0) + amount;
+                                        pickedUp = true;
+                                        break;
+                                    }
                                 }
+                            }
+                        } else if (this.job === JobType.WOODCUTTER) {
+                            // Firewood production hauling
+                            const inStock = this.targetStockpile.storage[ResourceType.WOOD] || 0;
+                            if (inStock > 0) {
+                                const amount = Math.min(inStock, 5);
+                                this.targetStockpile.storage[ResourceType.WOOD]! -= amount;
+                                this.inventory[ResourceType.WOOD] = (this.inventory[ResourceType.WOOD] || 0) + amount;
+                                pickedUp = true;
                             }
                         }
 
                         if (pickedUp) {
-                            this.state = VillagerState.MOVING_TO_CONSTRUCTION;
+                            this.state = VillagerState.IDLE; // Re-evaluate task in JobSystem
                         } else {
-                            // Site might be full or stockpile empty, go back to IDLE to re-evaluate
                             this.state = VillagerState.IDLE;
                         }
                     }
