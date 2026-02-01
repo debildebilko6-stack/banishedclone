@@ -74,6 +74,11 @@ export abstract class Building {
             this.uiGroup.remove(this.uiSprite);
             this.uiSprite = null;
         }
+
+        // Initialize features if its a house
+        if (this instanceof WoodenHouse) {
+            (this as any).initVillageFeature();
+        }
     }
 
     public updateUI(): void {
@@ -200,6 +205,10 @@ export class Stockpile extends Building {
 }
 
 export class WoodenHouse extends Building {
+    private interiorLight: THREE.PointLight | null = null;
+    private smokeVis: THREE.Group | null = null;
+    private consumptionTimer: number = 0;
+
     constructor(scene: THREE.Scene, position: THREE.Vector3, isUnderConstruction: boolean = false) {
         super(scene, position, isUnderConstruction);
         if (isUnderConstruction) {
@@ -207,6 +216,83 @@ export class WoodenHouse extends Building {
                 [ResourceType.WOOD]: 15,
                 [ResourceType.STONE]: 5
             };
+        } else {
+            this.initVillageFeature();
+        }
+    }
+
+    private initVillageFeature(): void {
+        // Interior light for windows
+        this.interiorLight = new THREE.PointLight(0xffaa44, 0, 5);
+        this.interiorLight.position.set(0, 1, 0);
+        this.mesh.add(this.interiorLight);
+
+        // Chimney Smoke visibility (simple particles)
+        this.smokeVis = new THREE.Group();
+        this.smokeVis.position.set(0.6, 2.2, 0); // Position at chimney
+        this.mesh.add(this.smokeVis);
+    }
+
+    public update(deltaTime: number, isNight: boolean, isWinter: boolean, globalStockpile: any): void {
+        if (this.isUnderConstruction) return;
+
+        this.setNightMode(isNight, isWinter);
+
+        if (isWinter && isNight) {
+            this.consumptionTimer += deltaTime;
+            if (this.consumptionTimer >= 60) { // Consume 1 firewood per minute (of real time)
+                this.consumptionTimer = 0;
+                // GameScene will handle the subtraction
+                if (globalStockpile) {
+                    const current = globalStockpile[ResourceType.FIREWOOD] || 0;
+                    if (current > 0) {
+                        globalStockpile[ResourceType.FIREWOOD] = current - 1;
+                    }
+                }
+            }
+        }
+
+        // Smoke animation
+        if (this.smokeVis && this.smokeVis.visible) {
+            this.updateSmoke(deltaTime);
+        }
+    }
+
+    private setNightMode(active: boolean, isWinter: boolean): void {
+        if (this.interiorLight) {
+            this.interiorLight.intensity = active ? 2 : 0;
+        }
+
+        if (this.smokeVis) {
+            // Smoke only at night in winter (heating) or always at night?
+            // User requested: "ako je zima lože vatru, koriste firewood, dim se vidi"
+            this.smokeVis.visible = active && isWinter;
+        }
+    }
+
+    private updateSmoke(deltaTime: number): void {
+        // Simple random particles
+        if (Math.random() < 0.1) {
+            const geo = new THREE.SphereGeometry(0.1, 4, 4);
+            const mat = new THREE.MeshStandardMaterial({
+                color: 0x888888,
+                transparent: true,
+                opacity: 0.6
+            });
+            const p = new THREE.Mesh(geo, mat);
+            p.position.set((Math.random() - 0.5) * 0.2, 0, (Math.random() - 0.5) * 0.2);
+            this.smokeVis!.add(p);
+        }
+
+        for (let i = this.smokeVis!.children.length - 1; i >= 0; i--) {
+            const child = this.smokeVis!.children[i] as THREE.Mesh;
+            child.position.y += deltaTime * 0.5;
+            child.scale.multiplyScalar(1.02);
+            const mat = child.material as THREE.MeshStandardMaterial;
+            mat.opacity -= deltaTime * 0.3;
+            if (mat.opacity <= 0) {
+                this.smokeVis!.remove(child);
+            }
         }
     }
 

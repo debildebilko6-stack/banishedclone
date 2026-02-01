@@ -13,6 +13,7 @@ export class TimeSystem {
 
     // Config
     private readonly DAY_DURATION = 600; // 10 minutes in seconds
+    private readonly NIGHT_SPEED_MULTIPLIER = 10; // 10x speed at night
     private readonly SEASON_DURATION = 3; // 3 Days per season
     private readonly SEASONS = [Season.SPRING, Season.SUMMER, Season.AUTUMN, Season.WINTER];
 
@@ -25,7 +26,13 @@ export class TimeSystem {
         // deltaTime is in seconds.
         // Real seconds per game hour = DAY_DURATION / 24;
         const gameHoursPerRealSecond = 24 / this.DAY_DURATION;
-        this.dayTime += deltaTime * gameHoursPerRealSecond;
+
+        let speed = 1.0;
+        if (this.isNight()) {
+            speed = this.NIGHT_SPEED_MULTIPLIER;
+        }
+
+        this.dayTime += deltaTime * gameHoursPerRealSecond * speed;
 
         if (this.dayTime >= 24) {
             this.dayTime = 0;
@@ -81,5 +88,9 @@ export class TimeSystem {
             return Math.max(0, intensity);
         }
         return 0; // Night
+    }
+
+    public isNight(): boolean {
+        return this.dayTime >= 22 || this.dayTime < 6;
     }
 }

@@ -34,7 +34,7 @@ export abstract class Resource {
 
     protected abstract createModel(): THREE.Mesh;
 
-    public updateSeason(season: Season): void {
+    public updateSeason(_season: Season): void {
         // Default: do nothing
     }
 

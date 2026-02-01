@@ -12,7 +12,9 @@ export enum VillagerState {
     MOVING_TO_CONSTRUCTION = 'Moving to Construction',
     MOVING_TO_HUNT = 'Moving to Hunt',
     MOVING_TO_PRODUCER = 'Moving to Producer',
-    PRODUCING = 'Producing'
+    PRODUCING = 'Producing',
+    GOING_HOME = 'Going Home',
+    AT_HOME = 'At Home'
 }
 
 export enum JobType {
@@ -38,6 +40,7 @@ export class Villager {
     public targetBuilding: Building | null = null;
     public targetAnimal: Animal | null = null;
     public targetHut: Building | null = null;
+    public currentHouse: Building | null = null;
 
     private model: THREE.Mesh;
     private speed: number = 8; // Slightly slower than player
@@ -70,11 +73,28 @@ export class Villager {
         scene.add(this.mesh);
     }
 
-    public update(deltaTime: number): void {
-        this.updateAI(deltaTime);
+    public update(deltaTime: number, isNight: boolean): void {
+        this.updateAI(deltaTime, isNight);
     }
 
-    private updateAI(deltaTime: number): void {
+    private updateAI(deltaTime: number, isNight: boolean): void {
+        // Night Curfew
+        if (isNight && this.state !== VillagerState.AT_HOME) {
+            if (this.state !== VillagerState.GOING_HOME) {
+                // Return home if we have a house
+                if (this.currentHouse) {
+                    this.state = VillagerState.GOING_HOME;
+                } else {
+                    // Stay idle or find a public house? For now just stay idle if homeless
+                    // We'll let the GameScene assign them to houses
+                }
+            }
+        } else if (!isNight && (this.state === VillagerState.AT_HOME || this.state === VillagerState.GOING_HOME)) {
+            // Wake up
+            this.state = VillagerState.IDLE;
+            this.mesh.visible = true;
+        }
+
         switch (this.state) {
             case VillagerState.IDLE:
                 // Job System handles assigning new tasks
@@ -244,6 +264,21 @@ export class Villager {
                 } else {
                     this.state = VillagerState.IDLE;
                 }
+                break;
+
+            case VillagerState.GOING_HOME:
+                if (this.currentHouse) {
+                    if (this.moveTo(this.currentHouse.mesh.position, deltaTime, 2)) {
+                        this.state = VillagerState.AT_HOME;
+                        this.mesh.visible = false; // Enter house
+                    }
+                } else {
+                    this.state = VillagerState.IDLE;
+                }
+                break;
+
+            case VillagerState.AT_HOME:
+                // Do nothing until morning
                 break;
         }
     }

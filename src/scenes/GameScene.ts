@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { Player } from '../entities/Player';
 import { Inputs } from '../utils/Inputs';
-import { Resource, Tree, Rock, BerryBush, CropPlot, IronRock, CoalRock } from '../entities/Resource';
+import { Resource, ResourceType, Tree, Rock, BerryBush, CropPlot, IronRock, CoalRock } from '../entities/Resource';
 import { Stockpile, Building, WoodenHouse, StorageBarn, WoodcutterHut } from '../entities/Building';
 import { WoWCameraController } from '../systems/WoWCameraController';
 import { TimeSystem, Season } from '../systems/TimeSystem';
@@ -231,9 +231,46 @@ export class GameScene {
             a.update(deltaTime);
         }
 
+        // Get global stockpile object for consumption
+        const globalRef: Partial<Record<ResourceType, number>> = {};
+        this.stockpiles.forEach(s => {
+            for (const [type, amt] of Object.entries(s.storage)) {
+                const rType = type as ResourceType;
+                globalRef[rType] = (globalRef[rType] || 0) + (amt || 0);
+            }
+        });
+
+        // Update Buildings (Housing logic)
+        const isNight = this.timeSystem.isNight();
+        const isWinter = this.currentSeason === Season.WINTER;
+
+        for (const b of this.buildings) {
+            if (b instanceof WoodenHouse) {
+                // We need to sync back the storage changes if firewood is consumed
+                // This is a bit hacky but works for now. 
+                // Better would be a central EconomySystem.
+                const prevFirewood = globalRef[ResourceType.FIREWOOD] || 0;
+                b.update(deltaTime, isNight, isWinter, globalRef);
+                const afterFirewood = globalRef[ResourceType.FIREWOOD] || 0;
+
+                if (afterFirewood < prevFirewood) {
+                    // Deduct from a stockpile that has firewood
+                    const stockpile = this.stockpiles.find(s => (s.storage[ResourceType.FIREWOOD] || 0) > 0);
+                    if (stockpile) {
+                        stockpile.storage[ResourceType.FIREWOOD]! -= (prevFirewood - afterFirewood);
+                    }
+                }
+            }
+        }
+
         // Update Villagers
         for (const v of this.villagers) {
-            v.update(deltaTime);
+            // Simple auto-assignment to house if they have none
+            if (!v.currentHouse && this.buildings.length > 0) {
+                const house = this.buildings.find(b => b instanceof WoodenHouse && !b.isUnderConstruction);
+                if (house) v.currentHouse = house;
+            }
+            v.update(deltaTime, isNight);
         }
 
         this.hud.update(this.timeSystem, this.player, this.jobSystem, this.stockpiles);
